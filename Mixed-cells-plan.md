@@ -1,8 +1,8 @@
 # Mixed cells: plan
 
 Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in progress**, on branch
-`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 4 are done (2026-11-07);
-phase 5 is next.
+`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 5 are done (2026-11-07);
+phase 6 is next.
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
@@ -151,6 +151,16 @@ against all polyhedra: locator 0.2 s against 1.3, first probe 0.5 against 0.7,
 first streamlines 0.6 against 2.8, both warm under 0.05 s; probes in polyhedra
 equal to rounding, in hexahedra trilinear (up to 2% of the velocity apart);
 peak memory 17 GB against 25.
+Phase 5: `ghost_cells`, `update_ghosts`, `merge_pieces`, `generate_global_ids`
+and `connected_components` over pieces, in one process and across MPI ranks. A
+polyhedron travels with its faces wound out of it and is matched again where it
+lands, so a piece without polyhedra of its own takes them as ghosts, and a merge
+gives the mixed mesh back. The deprecation mechanism is in as proposed below,
+except that `deprecated(...)` declares a deprecation (in a declaration module per
+package, so the registry needs no VTK) and the deprecated code calls its
+`warn()`; `polyhedral="split"` is deprecated in 0.8, to be removed in 0.9. Still
+refused on mixed meshes: `shrink`, `subdivide`, and `clip` of surfaces with
+polygons.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
