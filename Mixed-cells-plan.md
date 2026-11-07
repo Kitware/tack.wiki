@@ -1,8 +1,8 @@
 # Mixed cells: plan
 
 Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in progress**, on branch
-`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 and 2 are done (2026-11-07);
-phase 3 is next.
+`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 3 are done (2026-11-07);
+phase 4 is next.
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
@@ -130,6 +130,17 @@ moved here from phase 1. `traces` refuses polyhedra with faces of more than four
 points, which `SideTraces` cannot hold; point data on a mixed mesh is continuous,
 so `jump` and `upwind_flux` take it without traces. On AhmedML, warm: cell
 gradients 0.1 s, point gradients 1.1 s, `cell_quality` 1.1 s, `integrate` 0.9 s.
+Phase 3: polygons beside triangles and quads (type 7, edges derived from
+the loops), and every filter in its row except `orient`, which the VTK reader
+already applies. `clip` keeps whole shapes and makes every other kept cell the
+polyhedron of its kept part, since a cut shape's table pieces would not match
+a neighbouring polyhedron's clipped faces; `tetrahedralize` adds a point per
+polyhedron and per face of five or more points. Not yet: `vtk_to_dataset`
+still reads polygons as a `PolygonalTopology`, and `shrink`, `subdivide` and
+clip of polygons refuse. On AhmedML, warm, mixed against all polyhedra:
+surface 0.1 s against 0.0, slice 0.1 against 0.1, contour 0.2 against 0.3,
+clip 0.6 against 0.4, with the same points and measures; peak memory 22 GB
+against 28.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
