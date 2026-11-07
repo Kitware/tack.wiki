@@ -174,10 +174,16 @@ the answers agree. The mixed mesh costs what its parts cost alone.
 (reading them beside triangles and quads would be a second breaking change);
 `shrink` and `subdivide` on polyhedra, and `clip` of polygons, are polyhedra and
 polygon work, not mixed meshes'; advection's walk to face neighbours is off with
-polyhedra. Point gradients at the corners of AhmedML's 5,493 tangled hexahedra
-(scaled Jacobian at most 0) reach 2e9, on the hexahedra alone too; the
-all-polyhedra reading's stay bounded. A fallback to the polyhedral gradient
-there is a question for after this work.
+polyhedra.
+
+**Point gradients at bad corners (done after phase 6).** AhmedML's tangled and
+nearly flat hexahedra gave point gradients up to 2e9, on the hexahedra alone too.
+A cell folded over (a corner's scaled Jacobian below -1e-3) now gives every corner
+its Green-Gauss gradient over its faces, as a polyhedron's; a corner flat but for
+rounding (within 1e-3 of 0, f32 rounding of AhmedML's small cells having reached
+2e-4) is left out of the point's average, as an exactly flat one was. The largest
+is now 1.7e3 (a valid corner of scaled Jacobian 0.008), against 132 read as all
+polyhedra, with a median difference of 1e-4.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
