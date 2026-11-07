@@ -1,6 +1,8 @@
 # Mixed cells: plan
 
-Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **proposed** (2026-11-07).
+Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in progress**, on branch
+`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 and 2 are done (2026-11-07);
+phase 3 is next.
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
@@ -119,6 +121,15 @@ stays as "every group has one", for the spaces that need a reference element
 | 4 | Cells by id: the choice per cell type inside the kernel | `by_id`, `locator`, probe, voxelize, advection and streamlines |
 | 5 | Pieces | ghost_cells, merge_pieces, generate_global_ids, connected_components; `polyhedral="split"` deprecated (#337) |
 | 6 | The whole | every call of `test_dataset_devices.CALLS` on a mixed mesh; AhmedML measured |
+
+**Done so far.** Phase 1: the topology, `faces()`, `edges()`, groups, checks,
+VTK both ways, keeping a subset of cells; AhmedML reads in 10 s (40-54 s as
+polyhedra). Phase 2: every algorithm in its row, except `surface_normals` and
+`feature_edges`, which take surfaces (phase 3's 2D mixed meshes), and `point_links`,
+moved here from phase 1. `traces` refuses polyhedra with faces of more than four
+points, which `SideTraces` cannot hold; point data on a mixed mesh is continuous,
+so `jump` and `upwind_flux` take it without traces. On AhmedML, warm: cell
+gradients 0.1 s, point gradients 1.1 s, `cell_quality` 1.1 s, `integrate` 0.9 s.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
