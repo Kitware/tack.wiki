@@ -1,8 +1,8 @@
 # Mixed cells: plan
 
 Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in progress**, on branch
-`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 3 are done (2026-11-07);
-phase 4 is next.
+`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 4 are done (2026-11-07);
+phase 5 is next.
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
@@ -141,6 +141,16 @@ clip of polygons refuse. On AhmedML, warm, mixed against all polyhedra:
 surface 0.1 s against 0.0, slice 0.1 against 0.1, contour 0.2 against 0.3,
 clip 0.6 against 0.4, with the same points and measures; peak memory 22 GB
 against 28.
+Phase 4: the locator, `probe`, `voxelize`, `advect` and `streamlines`. Each cell
+is located by its type, a shape by its coordinates and a polyhedron or polygon
+in its fan; the per-cell test is compiled in only for mixed meshes, and the
+optimized code of the search and advection kernels on shaped and polyhedral
+meshes is unchanged. The walk to face neighbours (`advect(..., neighbors=True)`)
+stays off with polyhedra. On AhmedML (240K probes, 200 streamlines), mixed
+against all polyhedra: locator 0.2 s against 1.3, first probe 0.5 against 0.7,
+first streamlines 0.6 against 2.8, both warm under 0.05 s; probes in polyhedra
+equal to rounding, in hexahedra trilinear (up to 2% of the velocity apart);
+peak memory 17 GB against 25.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
