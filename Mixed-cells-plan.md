@@ -1,8 +1,7 @@
 # Mixed cells: plan
 
-Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in progress**, on branch
-`vis/mixed-cells` of berkgeveci/tack-fork. Phases 1 to 5 are done (2026-11-07);
-phase 6 is next.
+Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **phases done**, on branch
+`vis/mixed-cells` of berkgeveci/tack-fork. All six phases are done (2026-11-07); no pull request yet.
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
@@ -161,6 +160,24 @@ package, so the registry needs no VTK) and the deprecated code calls its
 `warn()`; `polyhedral="split"` is deprecated in 0.8, to be removed in 0.9. Still
 refused on mixed meshes: `shrink`, `subdivide`, and `clip` of surfaces with
 polygons.
+Phase 6: the mixed-mesh refusal is gone. `shrink` and `subdivide` refuse a mixed
+mesh as they refuse polyhedra, for want of a reference element, as `H1` above
+order 1 and `L2` do; the sweeps hold every refusal to the all-polyhedra mesh's
+(in 2D, the all-polygons surface's), and the device sweeps run every call on a
+mixed mesh and on quads beside polygons, on a second device and on one without
+f64. On AhmedML a pipeline of gradients, quality, integration, surface, slice,
+contour, clip, probe and streamlines takes 3.7 s warm mixed against 4.2 s as all
+polyhedra, after reading in 8.7 s against 32 s, at a peak of 25 GB against 33;
+the answers agree. The mixed mesh costs what its parts cost alone.
+
+**Left open:** `vtk_to_dataset` still reads polygons as a `PolygonalTopology`
+(reading them beside triangles and quads would be a second breaking change);
+`shrink` and `subdivide` on polyhedra, and `clip` of polygons, are polyhedra and
+polygon work, not mixed meshes'; advection's walk to face neighbours is off with
+polyhedra. Point gradients at the corners of AhmedML's 5,493 tangled hexahedra
+(scaled Jacobian at most 0) reach 2e9, on the hexahedra alone too; the
+all-polyhedra reading's stay bounded. A fallback to the polyhedral gradient
+there is a question for after this work.
 
 Each phase is a pull request. After phase 1 a mixed mesh can be read, written,
 checked and subset, and every algorithm not yet ported refuses it by name,
