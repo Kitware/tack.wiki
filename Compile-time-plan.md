@@ -1,9 +1,10 @@
 # Compile time: plan
 
 Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 4, 5 and part
-of 6 done**, on branch `core/compile-time` (not yet pushed or in a pull request). The sweep's
-cold compile time is 10.1 s on the CPU, from 15.5, and 9.2 s on Metal, from 12.7 (with step 3
-already in); `_advect`'s is 1.3 s, from 2.7.
+of 6 done, and measured on CUDA**, on branch `core/compile-time` (not yet in a pull request).
+The AhmedML sweep's cold compile on an M1 Max is 10.1 s on the CPU, from 15.5, and 9.2 s on
+Metal, from 12.7; on an RTX 6000 Ada host 36.5 s on CUDA, from 48.0, and 26.6 s on its CPU,
+from 37.1.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -198,6 +199,41 @@ The renaming no longer collects every name first or copies nodes through
 only for kernels with collectives. MSL generation now takes 0.54 s, with
 the MSL of all 301 kernels byte-identical. The renaming is shared by CUDA,
 HIP and Level Zero.
+
+## CUDA
+
+Measured on an RTX 6000 Ada with an EPYC 7453, NVRTC 13.4, the branch at
+`0716016a`. The driver's JIT cache was off (`CUDA_CACHE_DISABLE=1`), which
+also turns off NVRTC's own cache (see below).
+
+| sweep, cold | base | branch |
+|---|---:|---:|
+| CPU | 37.1 s | 26.6 s (-28%) |
+| CUDA | 48.0 s | 36.5 s (-24%) |
+| of CUDA's: Tack's Python | 20.9 s | 10.3 s |
+| of CUDA's: NVRTC (CUDA C to PTX) | 18.2 s | 17.3 s |
+| of CUDA's: the driver (PTX to SASS at load) | 7.8 s | 7.8 s |
+
+The branch halved Tack's share on CUDA. NVRTC and the driver are now 69% of
+the cold compile. Every output is the same as the base's.
+
+What else this showed:
+- **NVRTC caches too.** NVRTC 13.4 caches its compiles across processes in
+  the driver's cache directory, keyed on the preprocessed source. With the
+  cache warm, NVRTC took 6.8–8.1 s instead of 17.3, about 23 ms a kernel.
+- **NVRTC's fixed cost is about 35 ms a program,** even for a one-line kernel,
+  so about 11 s of the 17.3 is that cost paid 313 times. Compiling 49 kernels
+  as one program took 36% less, but needs the kernels known before the first
+  call: a design question.
+- **Storing CUBIN instead of PTX** (NVRTC compiles for the device's
+  architecture where it knows it) costs the same cold. But a stored CUBIN
+  loads in milliseconds, where the driver spends about 2 s on 49 kernels of
+  PTX. With Tack's disk cache warm and the driver's cold (CI, a fresh node, a
+  container), the sweep goes from 10.6 s to 2.1 s. This is on a branch
+  (`cuda/cubin-cache`).
+- **`--Ofast-compile`** cuts the cold sweep by 21%, but makes some kernels up
+  to 3.9× slower when warm. It could be an opt-in for runs bound by compile
+  time (test suites, CI), not a default.
 
 ## With the disk cache warm
 
