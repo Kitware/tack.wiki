@@ -1,10 +1,10 @@
 # Compile time: plan
 
-Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 4, 5 and part
-of 6 done, and measured on CUDA**, on branch `core/compile-time` (not yet in a pull request).
-The AhmedML sweep's cold compile on an M1 Max is 10.1 s on the CPU, from 15.5, and 9.2 s on
-Metal, from 12.7; on an RTX 6000 Ada host 36.5 s on CUDA, from 48.0, and 26.6 s on its CPU,
-from 37.1.
+Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **in review, [#384](https://github.com/Kitware/tack/pull/384)**
+(steps 3, 4, 5 and part of 6, CUBIN in the disk cache, and the CPU's chunk wrappers compiled with
+their kernels). The AhmedML sweep's cold compile on an M1 Max is 10.1 s on the CPU, from 15.5, and
+9.2 s on Metal, from 12.7; on an RTX 6000 Ada host 36.5 s on CUDA, from 48.0, and 26.6 s on its
+CPU, from 37.1.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -229,11 +229,9 @@ What else this showed:
   architecture where it knows it) costs the same cold. But a stored CUBIN
   loads in milliseconds, where the driver spends about 2 s on 49 kernels of
   PTX. With Tack's disk cache warm and the driver's cold (CI, a fresh node, a
-  container), the sweep goes from 10.6 s to 2.1 s. This is on a branch
-  (`cuda/cubin-cache`).
+  container), the sweep goes from 10.6 s to 2.1 s. In #384.
 - **`--Ofast-compile`** cuts the cold sweep by 21%, but makes some kernels up
-  to 3.9× slower when warm. It could be an opt-in for runs bound by compile
-  time (test suites, CI), not a default.
+  to 3.9× slower when warm. Not pursued, not even as an option.
 
 ## With the disk cache warm
 
