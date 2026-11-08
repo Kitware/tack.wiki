@@ -1,8 +1,9 @@
 # Compile time: plan
 
 Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 4, 5 and part
-of 6 done**, on branch `core/compile-time` (not yet pushed or in a pull request); the sweep's
-cold compile time is 10.8 s, from 15.5, and `_advect`'s 1.3 s, from 2.7.
+of 6 done**, on branch `core/compile-time` (not yet pushed or in a pull request). The sweep's
+cold compile time is 10.3 s on the CPU, from 15.5, and 9.5 s on Metal, from 12.7 (with step 3
+already in); `_advect`'s is 1.3 s, from 2.7.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -157,6 +158,31 @@ not change unless a step means it to.
 9. **The GPUs**: the same harness on CUDA, HIP and Level Zero, where NVRTC,
    hipRTC and ocloc replace LLVM (NVRTC's time on very large functions varies
    from run to run).
+
+## Metal
+
+Measured on an M1 Max, with Tack's disk cache off. Apple's Metal compiler
+keeps its own shader cache across processes. To measure a cold compile on
+Apple's side too, each MSL source was prefixed with a comment unique to the
+run.
+
+- **Totals:**
+  - with these steps, 9.5–10.3 s;
+  - before steps 4–6, 12.7 s;
+  - when Apple's cache holds the sources (an earlier process with the same
+    Tack), 6.7–7.4 s.
+- **Of the 9.5 s:**
+  - Apple's compile takes 2.8 s (0.09 s from its cache);
+  - generating MSL in Python takes 1.2 s;
+  - lowering takes 1.15 s, the template rewrite 0.94 s, verification 0.62 s
+    and `optimize_ir` 0.42 s.
+- **What follows:**
+  - Tack's own Python is most of Metal's cold compile, and nearly all of it
+    once Apple's cache has the sources.
+  - The steps that lighten lowering and the IR passes help Metal as much as
+    the CPU.
+  - Tack's disk cache stores MSL on Metal, so even with it warm, Metal
+    compiles the source, which Apple's cache usually serves.
 
 ## Targets
 
