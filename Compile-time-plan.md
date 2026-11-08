@@ -2,7 +2,7 @@
 
 Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 4, 5 and part
 of 6 done**, on branch `core/compile-time` (not yet pushed or in a pull request). The sweep's
-cold compile time is 10.3 s on the CPU, from 15.5, and 9.5 s on Metal, from 12.7 (with step 3
+cold compile time is 10.1 s on the CPU, from 15.5, and 9.2 s on Metal, from 12.7 (with step 3
 already in); `_advect`'s is 1.3 s, from 2.7.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
@@ -183,6 +183,21 @@ run.
     the CPU.
   - Tack's disk cache stores MSL on Metal, so even with it warm, Metal
     compiles the source, which Apple's cache usually serves.
+
+### MSL generation
+
+Profiled over the 301 kernels the Metal sweep compiles (their IR replayed
+offline, since generating MSL needs no GPU), MSL generation took 0.86 s, of
+which writing the text was 0.1 s. The rest:
+- renaming the bindings, 0.35 s;
+- a check for stores in sequential loops that was quadratic in loop nesting;
+- the generator's own checks of the IR it is given.
+
+The renaming no longer collects every name first or copies nodes through
+`copy.copy`; the store check is one walk; and the participation check runs
+only for kernels with collectives. MSL generation now takes 0.54 s, with
+the MSL of all 301 kernels byte-identical. The renaming is shared by CUDA,
+HIP and Level Zero.
 
 ## Targets
 
