@@ -1,7 +1,8 @@
 # Compile time: plan
 
-Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **measuring and profiling**
-(2026-11-08).
+Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **step 3 done**, on branch
+`core/compile-time` (not yet pushed or in a pull request); the sweep's cold compile
+time is 13.8 s, from 15.5.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -97,6 +98,11 @@ not change unless a step means it to.
    optimization and typing. Keep the lowered and final checks; run the rest in
    debug mode and in the test suite. That could save up to about 2 s of the
    2.6.
+   **Done:** `verify_stage` runs the stages between in debug mode or with
+   `TACK_VERIFY_ALL` (which the test suite sets). `typed` repeats every
+   earlier stage's checks but packing's, so a broken pass is still stopped
+   before code generation. Verification went from 2.6 s to 1.1 s, compiling
+   from 15.5 s to 13.8 s, and `_advect` from 2.7 s to 2.3 s.
 4. **Drop branches decided by compile-time constants, during lowering.** In
    the old profile they were 29–31% of `_advect`'s nodes, and every later pass
    and the code generator walk them. Measure again on today's `_advect` and
