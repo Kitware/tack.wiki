@@ -1,8 +1,8 @@
 # Compile time: plan
 
-Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 5 and part of 6
-done**, on branch `core/compile-time` (not yet pushed or in a pull request); the sweep's cold
-compile time is 11.8 s, from 15.5, with the generated code unchanged.
+Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 4, 5 and part
+of 6 done**, on branch `core/compile-time` (not yet pushed or in a pull request); the sweep's
+cold compile time is 10.8 s, from 15.5, and `_advect`'s 1.3 s, from 2.7.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -115,6 +115,18 @@ not change unless a step means it to.
    the old profile they were 29–31% of `_advect`'s nodes, and every later pass
    and the code generator walk them. Measure again on today's `_advect` and
    `_find_from_points`.
+   **Done:**
+   - **Measured first:** 26% of the sweep's lowered IR (52% of `_advect`,
+     62% of `_find_from_points`) sat in arms that integer and Boolean
+     constants decide against: class constants compared, mask bits tested,
+     and `and` chains with a false constant.
+   - **The fold:** lowering now lowers only the arm such a condition selects,
+     as C++'s `if constexpr`. The other arm is validated but not lowered, so
+     it inlines nothing, requires nothing of the backend, and binds no names.
+     Floating conditions are left to run.
+   - **Results:** `_advect` went from 29K to 13.8K nodes and from 1.9 s to
+     1.3 s, and the sweep from 11.8 s to 10.8 s. The outputs are the same and
+     the warm times within noise.
 5. **One-pass copy propagation**: one substitution map applied in one walk.
    `optimize_ir` is 1.2 s, 0.8 s of it in the six large kernels.
    **Done:** each statement's own expressions take the copies known where it
