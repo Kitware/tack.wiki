@@ -199,6 +199,26 @@ only for kernels with collectives. MSL generation now takes 0.54 s, with
 the MSL of all 301 kernels byte-identical. The renaming is shared by CUDA,
 HIP and Level Zero.
 
+## With the disk cache warm
+
+The same sweep with Tack's disk cache written by an earlier process:
+- **The slow path is 1.0 s**, against 10.1 s cold. It reads lowered IR
+  (0.36 s), loads stored variants (0.34 s) and builds variant keys (0.26 s).
+- **First calls still cost 5.7 s more than warm calls,** of which that
+  compiling is 1.0 s. The other 4.9 s is one-time derivations cached on the
+  topology: faces for `extract_surface` (1.2 s), edges for `extract_edges`
+  (1.0 s), and others for tetrahedralize, cell geometry, point gradients,
+  cell quality and the locator's leaves (0.2–0.6 s each).
+- **So with a warm cache, compiling is no longer what makes first calls
+  slow.** The derivations are their own item.
+- **Avoiding compiles altogether** has two routes:
+  - a cache warmed before first use, for a site or CI; the CPU's target names
+    the host CPU, so a shipped cache would serve few machines;
+  - compiling ahead in the background, which can overlap only the native
+    stages (LLVM, Apple's compiler, NVRTC) and must guess the next kernels.
+
+  Both are possible later; neither is planned here.
+
 ## Targets
 
 - **`_advect`**: a cold first call of about 1.5 s, from 2.67 s.
