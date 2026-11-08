@@ -1,8 +1,8 @@
 # Compile time: plan
 
-Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **step 3 done**, on branch
-`core/compile-time` (not yet pushed or in a pull request); the sweep's cold compile
-time is 13.8 s, from 15.5.
+Issue [#322](https://github.com/Kitware/tack/issues/322), 0.8. Status: **steps 3, 5 and part of 6
+done**, on branch `core/compile-time` (not yet pushed or in a pull request); the sweep's cold
+compile time is 11.8 s, from 15.5, with the generated code unchanged.
 
 A kernel's first call lowers it from Python to Tack IR, runs Tack's passes,
 generates backend code and compiles it. The disk cache (`tack.cache`) makes
@@ -70,6 +70,14 @@ Some filters compile many variants:
 
 Specialization diagnostics (#325) should say which are needed.
 
+### Walks of the tree
+
+cProfile counts each resumption of a generator as a call, so it overstated
+the IR walks. Timed directly, a walk costs 0.56 µs a node. The ~21–25 whole-tree
+walks a variant are about 2.5 s of the sweep. The duplicates that needed no
+design change are gone (step 2 in part); sharing one walk among passes would
+mean restructuring them.
+
 ### Since the issue was written
 
 The issue's profile was of `_advect` alone: 47,849 nodes and 3.75 s, 29% of
@@ -109,13 +117,31 @@ not change unless a step means it to.
    `_find_from_points`.
 5. **One-pass copy propagation**: one substitution map applied in one walk.
    `optimize_ir` is 1.2 s, 0.8 s of it in the six large kernels.
+   **Done:** each statement's own expressions take the copies known where it
+   stands, and its bodies inherit them. Substitutions copy only the nodes
+   above a replacement (`substitute_ir`), not every node of a changed
+   statement. `optimize_ir` went to 0.58 s and the sweep to 11.8 s.
 6. **Lowering itself** (3.6 s): what the profile finds in `ast_transform`,
    the lowering mixins and `template_rewrite`.
+   **Done in part:**
+   - each inlined function's bindings, validation, return count and assigned
+     names are now found once a lowering, not at every call;
+   - each template method's names are found once, not on every lowering;
+   - the launch bounds no longer walk the body when they read only
+     parameters.
+
+   Together these went from 1.17 s to 0.27 s. Left: AST to IR, `copy_ast`,
+   `_prune_synthetic` and `ast.fix_missing_locations`.
 7. **LLVM IR without llvmlite.ir's object model** (2.1 s): emit the text
    directly, or keep the model and avoid printing and parsing it again.
 8. **LLVM's fixed cost per module, for the tail**: an optimization pipeline
    sized to the kernel, and fewer engine finalizations. Measure what each does
    to run time before taking it.
+   **Measured:** for a trivial kernel, O3 takes 1.5 ms and MCJIT's code
+   generation 4.7 ms; the setup around them takes under 0.1 ms. Code
+   generation costs the same at levels 1 to 3, and only level 0 (fast
+   instruction selection and register allocation) is cheap. So the tail's
+   LLVM time is real work, not overhead.
 9. **The GPUs**: the same harness on CUDA, HIP and Level Zero, where NVRTC,
    hipRTC and ocloc replace LLVM (NVRTC's time on very large functions varies
    from run to run).
