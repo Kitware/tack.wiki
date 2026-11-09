@@ -1,8 +1,11 @@
 # CI test management: plan
 
-Issue [#369](https://github.com/Kitware/tack/issues/369). Status: **planned**. Step 1's path
-filter is the draft [#368](https://github.com/Kitware/tack/pull/368); the test selection
-prototype (step 5) is on branch `ci/test-selection-prototype` of berkgeveci/tack-fork.
+Issue [#369](https://github.com/Kitware/tack/issues/369). Status: **steps 1 and 3 done**
+([#390](https://github.com/Kitware/tack/pull/390), merged 2026-11-09; `CI` is the one required check);
+step 2 in review as [#391](https://github.com/Kitware/tack/pull/391), step 4 as
+[#392](https://github.com/Kitware/tack/pull/392), whose first flake is fixed in
+[#394](https://github.com/Kitware/tack/pull/394). The test selection prototype (step 5) is on
+branch `ci/test-selection-prototype` of berkgeveci/tack-fork.
 
 What a pull request runs, and how CI keeps the suite trustworthy: run less on
 pull requests where history says it loses nothing, keep the full matrix
