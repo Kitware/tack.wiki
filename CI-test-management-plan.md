@@ -1,13 +1,12 @@
 # CI test management: plan
 
-Issue [#369](https://github.com/Kitware/tack/issues/369). Status: **steps 1 and 3 done**
-([#390](https://github.com/Kitware/tack/pull/390), merged 2026-11-09; `CI` is the one required check);
-step 2 in review as [#391](https://github.com/Kitware/tack/pull/391), step 4 as
-[#392](https://github.com/Kitware/tack/pull/392), whose first flake is fixed in
-[#394](https://github.com/Kitware/tack/pull/394). Step 5 is in review as
-[#395](https://github.com/Kitware/tack/pull/395) (recording the map) and
-[#397](https://github.com/Kitware/tack/pull/397) (selecting from it), step 6 as
-[#398](https://github.com/Kitware/tack/pull/398), stacked in that order.
+Issue [#369](https://github.com/Kitware/tack/issues/369). Status: **done** (2026-11-09). Steps 1 and 3
+in [#390](https://github.com/Kitware/tack/pull/390), 2 in [#391](https://github.com/Kitware/tack/pull/391),
+4 in [#392](https://github.com/Kitware/tack/pull/392) (its first flake fixed in
+[#394](https://github.com/Kitware/tack/pull/394)), 5 in [#395](https://github.com/Kitware/tack/pull/395)
+and [#397](https://github.com/Kitware/tack/pull/397), 6 in [#398](https://github.com/Kitware/tack/pull/398);
+`main` requires `CI` and merges through the merge queue. Replayed with CI's own map, test selection
+runs 72% of the suite's test time over 278 past pull requests, and missed none of 18 failing runs.
 
 What a pull request runs, and how CI keeps the suite trustworthy: run less on
 pull requests where history says it loses nothing, keep the full matrix
