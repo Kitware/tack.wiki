@@ -128,11 +128,28 @@ Ordinary memory makes each spill and restore a copy the host waits for;
 pinned memory would let them overlap other work. That is a later choice, if
 measurements call for it.
 
-**How a buffer comes back:** `device_ptr`, and every buffer method that
-touches the device memory, first makes a spilled buffer resident:
+**Host access uses the spilled copy.** A spilled array stays spilled when
+the host uses it:
+- reads (`numpy()`, `read_range`, `a[i]`) copy from the host copy;
+- host writes (`copyto`, `fill`, uploads) write into it.
+
+Reading results back after a large computation, when arrays are most likely
+to be spilled, then moves nothing to the device only to copy it straight
+back.
+
+**Only the device brings a buffer back.** `device_ptr`, which kernel
+launches, native reductions and texture uploads read, and the buffer's
+device-to-device operations make a spilled buffer resident:
 1. allocate (which may spill others);
 2. copy the host copy back;
 3. drop the host copy.
+
+**The host copy is not handed out.** No host pointer or zero-copy view of
+spilled data leaves the buffer, because a restore frees the host copy. A
+holder would then read freed memory, or stale values after a kernel wrote
+the device copy. Sharing it safely would mean keeping the array spilled
+while the pointer lives, as `share()` keeps handed-out device memory in
+place: a different feature, and not planned.
 
 Before binding a launch's arguments, `GPUBackend.execute` makes every array
 argument resident in one pass, and keeps those arrays from being spilled
@@ -140,7 +157,8 @@ while it allocates the others. A device class's held arrays are among the
 arguments once its template is expanded.
 
 **Least recently used:** each buffer keeps a counter its backend advances
-whenever the buffer is used (each `device_ptr` read, each host access). The
+whenever the buffer is used (each `device_ptr` read, each host access, on
+the device or of its spilled copy). The
 backend keeps its spillable buffers in a weak registry, and spilling takes
 the lowest counters first.
 
