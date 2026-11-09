@@ -56,19 +56,35 @@ Six steps, each useful alone, in this order.
 
 ### 2. One Python version in full, the other two quick
 
-On pull requests, run the full suite on **3.12** only, and `-m quick` on 3.11
-and 3.13 (one job each). Pushes to `main`, and the merge queue once there is
-one (step 6), keep the full matrix. This saves about 70 of the 250
-runner-minutes a run (eight shares of ~11 minutes become two quick jobs of
-~7), and frees 6 runners a run.
+On pull requests, run the full suite on **3.13** only, with VTK and MFEM as
+today, and `-m quick` on 3.11 and 3.12 (one job each, without them). Pushes to
+`main`, and the merge queue once there is one (step 6), keep the full matrix.
+3.13 is what Tack is developed with, and the version CI already gives VTK and
+MFEM. This saves about 70 of the 250 runner-minutes a run (eight shares of
+~11 minutes become two quick jobs of ~7), and frees 6 runners a run.
 
 What history says it would lose: of the 18 failing pull request runs from
 2026-10-14 to 2026-11-05 (step 5's history), most failed on two or three
-Python versions. The three that failed on 3.13 alone also failed in `ids-i64`,
-and the one version-specific failure was on 3.12. With 3.12 in full and
-`ids-i64` and `l2-cells` as they are, **every one of the 18 runs would still
-have failed.** Keep `ids-i64` in full: in 3 of the 18 it was the only job that
-failed.
+Python versions; the three that failed on 3.13 alone are still caught, since
+3.13 still runs in full. Five failed on 3.11 or 3.12 and not on 3.13:
+
+| Run | Failed on | File |
+|---|---|---|
+| `vis/r4-gaps` | 3.12 | `test_viskores_datasets.py` |
+| `perf/round-1` | 3.11, 3.12 | `test_viskores_datasets.py` |
+| `cpu/contended-fan-out` | 3.11, 3.12 | `test_cpu_threading.py` |
+| `core/multi-device` | 3.11, 3.12 | `test_multi_device_switching.py` |
+| `cpu/scaling` | 3.11, 3.12 | `test_cpu_pool.py` |
+
+The difference there was VTK more than the Python version: 3.13 is the one
+test job with VTK and MFEM, and a test can take another path without them. So
+the quick tier runs without them. `test_cpu_threading.py` and
+`test_multi_device_switching.py` are quick modules, and `test_cpu_pool.py`
+(0.6 s) becomes one; `test_viskores_datasets.py` (425 s) has quick tests but
+not all of them, and the history names files, not tests. At most the two
+`test_viskores_datasets.py` runs would have passed their pull request, and the
+push to `main` would have failed. Keep `ids-i64` in full: in 3 of the 18 it
+was the only job that failed.
 
 ### 3. Timing tests in a job of their own
 
@@ -115,7 +131,7 @@ to the cached-result risk.
   `sitecustomize` for subprocesses).
 - The map refreshed on every push to `main`, by one Linux share, as an
   artifact the pull request runs download.
-- The selection applied to the full-suite jobs (step 2's 3.12, `ids-i64`,
+- The selection applied to the full-suite jobs (step 2's 3.13, `ids-i64`,
   `l2-cells`, Metal), and the shares re-dealt over the selected files by their
   weights. Without re-dealing, selection saves runner-minutes but not wall
   time.
@@ -234,7 +250,7 @@ have run everything.
   fewer runners.
 - **Step 2 rests on 18 failing runs.** If a version-specific failure gets
   through to `main`, the push run (or the merge queue) catches it and the
-  choice of 3.12 is revisited.
+  quick tier gains the tests that missed it.
 
 ## Open questions
 
