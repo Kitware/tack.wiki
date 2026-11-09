@@ -1,7 +1,12 @@
 # Mixed cells: plan
 
-Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **phases done**, on branch
-`vis/mixed-cells` of berkgeveci/tack-fork. All six phases are done (2026-11-07); no pull request yet.
+Issue [#307](https://github.com/Kitware/tack/issues/307), 0.8. Status: **in review,
+[#389](https://github.com/Kitware/tack/pull/389)** (the six phases, the point gradients at bad
+corners, and clip's docstring), with the test fixes it depends on in
+[#388](https://github.com/Kitware/tack/pull/388). The performance work that followed is on two
+branches of berkgeveci/tack-fork, stacked on #389 and opened after it merges: `perf/vtk-reading`
+(reading VTK grids, on the CPU and a discrete GPU) and `perf/analysis` (the analysis filters, and
+the AhmedML sweep benchmark).
 
 One `UnstructuredTopology` holds shaped cells and polyhedra together, and, in
 2D, shaped cells and polygons. It has one point numbering and one cell
