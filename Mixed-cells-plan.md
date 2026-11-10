@@ -39,7 +39,7 @@ only the polyhedra pay for being polyhedra.
 td.UnstructuredTopology(
     types, offsets, connectivity,     # as now; types may hold 42 (polyhedron), 7 (polygon)
     num_points=None, id_dtype=None,
-    faces=None,                       # the polyhedra's faces, when there are polyhedra:
+    polyhedra=None,                   # the polyhedra's faces, when there are polyhedra:
                                       #   (face_offsets, face_points,
                                       #    cell_face_offsets, cell_faces, cell_face_sides)
 )
@@ -284,9 +284,25 @@ outright. This work needs one for `polyhedral="split"`, and later perhaps for
    VTK's as they are keeps them shareable. Does anything rely on the order?
    (`merge_points`, ghost matching and keys built from a cell's points need
    checking.)
+   **Answer: no.** Per-cell loops take every point (centres, boxes, marks,
+   thresholds); corner keys and point links take each corner's own point;
+   faces are matched by their own points, sorted there (`_face_keys` in
+   `faces()`, `_match_rings` for ghosts, `merge_points` and the VTK reader),
+   never by a cell's; the locator's weights are made and read in the same
+   order. The mixed-cells tests build their polyhedra in hexahedron-corner
+   order, which is not sorted, and hold them to the sorted all-polyhedra
+   reading. The views' docstring says so (#389's review).
 2. **Size buckets** (`SizeBuckets`) group polyhedra by their face-point
    counts. Do they work over a selected group unchanged, or do they need the
    group's ids?
-3. **Non-manifold faces (#308):** still refused, as now.
+   **Answer: unchanged.** `cell_keys` keys every cell of the topology by its
+   global id (a mixed topology's `cell_face_offsets` are per cell, a shape's
+   range empty, so the smallest bucket), and `launch_groups` splits each
+   group, selected ones included, by its cells' keys. Contour's mixed path
+   (`_lopez_polygons(only=)`) runs this way.
+3. **Non-manifold faces (#308):** still refused, as now: any face of more
+   than two cells, whatever the cells are. A shaped cell's face on a face two
+   polyhedra share was left a face of its own until #389's review; it is
+   refused too.
 4. **Folding `PolyhedralTopology` in**, after phase 6: is it worth one class
    fewer, given the deprecation it would take?
