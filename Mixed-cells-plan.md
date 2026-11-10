@@ -139,9 +139,9 @@ the loops), and every filter in its row except `orient`, which the VTK reader
 already applies. `clip` keeps whole shapes and makes every other kept cell the
 polyhedron of its kept part, since a cut shape's table pieces would not match
 a neighbouring polyhedron's clipped faces; `tetrahedralize` adds a point per
-polyhedron and per face of five or more points. Not yet: `vtk_to_dataset`
-still reads polygons as a `PolygonalTopology`, and `shrink`, `subdivide` and
-clip of polygons refuse. On AhmedML, warm, mixed against all polyhedra:
+polyhedron and per face of five or more points. Not yet: `shrink`, `subdivide`
+and clip of polygons refuse. (`vtk_to_dataset` read polygons as a
+`PolygonalTopology` until the review of #389; see below.) On AhmedML, warm, mixed against all polyhedra:
 surface 0.1 s against 0.0, slice 0.1 against 0.1, contour 0.2 against 0.3,
 clip 0.6 against 0.4, with the same points and measures; peak memory 22 GB
 against 28.
@@ -175,9 +175,14 @@ contour, clip, probe and streamlines takes 3.7 s warm mixed against 4.2 s as all
 polyhedra, after reading in 8.7 s against 32 s, at a peak of 25 GB against 33;
 the answers agree. The mixed mesh costs what its parts cost alone.
 
-**Left open:** `vtk_to_dataset` still reads polygons as a `PolygonalTopology`
-(reading them beside triangles and quads would be a second breaking change);
-`shrink` and `subdivide` on polyhedra, and `clip` of polygons, are polyhedra and
+**Reading polygons (review of #389, d8e8b85e):** `vtk_to_dataset` reads a grid
+or `vtkPolyData` with polygons as an `UnstructuredTopology`, the polygons
+beside the triangles and quads, so the reader breaks once, in 0.8, for
+polyhedra and polygons alike; `polyhedral="all"` gives the old
+`PolygonalTopology`. Whether `PolygonalTopology` and `PolyhedralTopology` are
+still needed is question 4 below, measured together.
+
+**Left open:** `shrink` and `subdivide` on polyhedra, and `clip` of polygons, are polyhedra and
 polygon work, not mixed meshes'; advection's walk to face neighbours is off with
 polyhedra.
 
