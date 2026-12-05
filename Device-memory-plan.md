@@ -1,6 +1,6 @@
 # Device memory: accounting and spilling plan
 
-Issue [#387](https://github.com/Kitware/tack/issues/387), 0.9. Status: **planned** (2026-11-08).
+Issue [#387](https://github.com/Kitware/tack/issues/387), 0.9. Status: **superseded** (2026-12-05) by [#511](https://github.com/Kitware/tack/pull/511), `docs/design/plans/device-memory.md`, which covers #469's copies too and answers the review on #387. Kept for its history.
 
 Tack does not know how much device memory it holds, and when a GPU runs out
 it fails the allocation. This plan adds two things to CUDA, HIP and Level
